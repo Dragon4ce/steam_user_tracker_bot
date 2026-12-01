@@ -1,6 +1,6 @@
 import aiohttp
 from typing import Optional
-from refactoring_files.pydantic_schemas import SteamUser
+from async_steam_bot.models.schemas import SteamUser
 from async_steam_bot.config import STEAM_API_KEY
 
 class SteamAPIService:
