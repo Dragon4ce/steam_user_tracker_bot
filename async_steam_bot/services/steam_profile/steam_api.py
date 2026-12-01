@@ -29,8 +29,4 @@ class SteamAPIService:
                     return None
 
 
-    async def get_username(self) -> str:
-        if not self._user:
-            await self.get_steam_user_info()
-        return self._user.username if self._user else 'Unknown'
 
