@@ -1,5 +1,5 @@
 from async_steam_bot.models.database import Database
-from async_steam_bot.services.steam_api import SteamAPIService
+from async_steam_bot.services.steam_profile.steam_api import SteamAPIService
 from async_steam_bot.business_logic.telegram_tracker_notifier import send_notification_to_all_watchers
 import asyncio
 import logging

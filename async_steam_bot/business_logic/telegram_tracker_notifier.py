@@ -1,6 +1,6 @@
 from async_steam_bot.models.database import Database
-from async_steam_bot.utils.messages import format_notifier_message
-from async_steam_bot.utils.validators import Validator
+from async_steam_bot.utils_legacy.messages import format_notifier_message
+from async_steam_bot.utils_legacy.validators import Validator
 from aiogram.types import URLInputFile
 
 async def send_notification_to_all_watchers(steam_id: int, changes: list, bot):
