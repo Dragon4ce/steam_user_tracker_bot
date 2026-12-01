@@ -1,13 +1,18 @@
 from dataclasses import dataclass
-from typing import Optional, List, Any, Dict
-import asyncio
+from typing import List
 from typing import Optional
-from pydantic import BaseModel, Field, field_validator, create_model, AliasChoices
+from pydantic import BaseModel, Field, field_validator, create_model, AliasChoices, ConfigDict
 
 
 class SteamUser(BaseModel):
+    """
+    Pydantic-модель для данных, принимаемых от SteamAPI по Steam-профилю
+    """
+    model_config = ConfigDict(populate_by_name=True, extra='ignore')
 
-    #Неизменные постоянные параметры от SteamAPI
+    """
+    Неизменные постоянные параметры от SteamAPI
+    """
     steam_id: int = Field(validation_alias='steamid', serialization_alias='steamid')
     profile_url: str = Field(validation_alias=AliasChoices('profileurl', 'profile_url'), serialization_alias='profile_url')
     username: str = Field(validation_alias=AliasChoices('personaname', 'username'), serialization_alias='username')
@@ -16,12 +21,11 @@ class SteamUser(BaseModel):
     avatar_url: str = Field(validation_alias=AliasChoices('avatarfull', 'avatar'), serialization_alias='avatar')
     online_status: int = Field(validation_alias=AliasChoices('personastate', 'online'), serialization_alias='online')
 
-    #Опциональные параметры
+    """
+    Опциональные параметры
+    """
     current_game: Optional[str] = Field(validation_alias=AliasChoices('gameextrainfo', 'game'), serialization_alias='game', default=None)
     last_logoff: Optional[int] = Field(validation_alias='lastlogoff', serialization_alias='lastlogoff', default=None)
-
-
-
 
 
 @dataclass
