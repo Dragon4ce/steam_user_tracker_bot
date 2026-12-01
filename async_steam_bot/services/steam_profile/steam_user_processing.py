@@ -1,5 +1,5 @@
 from typing import List
-from refactoring_files.pydantic_schemas import SteamUser
+from async_steam_bot.models.schemas import SteamUser
 
 
 class SteamUserProcessing:
