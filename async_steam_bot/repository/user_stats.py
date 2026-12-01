@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from aiosqlite import Connection
 from async_steam_bot.models.schemas import UserStats
 from async_steam_bot.repository.base_repo import BaseRepository
@@ -5,7 +7,7 @@ from async_steam_bot.repository.base_repo import BaseRepository
 class UserStatsRepository(BaseRepository):
     """Репозиторий статистики пользователей (таблица UserStats)."""
 
-    async def start_add_to_user_stats(self, user_id: int,):
+    async def start_add_to_user_stats(self, conn: Connection, user_id: int):
         """
         Инициализирует запись статистики для нового пользователя (одиночная запись).
 
@@ -14,8 +16,13 @@ class UserStatsRepository(BaseRepository):
 
         :param user_id: ID пользователя бота.
         """
-        await self._connection.execute(sql="INSERT OR IGNORE INTO UserStats (user_id, active_trackers, vip_status) VALUES (?, ?, ?)",
+        await conn.execute(sql="INSERT OR IGNORE INTO UserStats (user_id, active_trackers, vip_status) VALUES (?, ?, ?)",
                                        parameters = (user_id, 0, False))
+
+    async def start_add_to_bot_users(self, conn: Connection, user_id: int, username: str, start_time: datetime):
+
+        await conn.execute(sql='''INSERT OR IGNORE INTO BotUsers (id, username, start_time) VALUES (?, ?, ?)''',
+                             parameters = (user_id, username, start_time))
 
     async def increase_user_trackers_count(self, conn: Connection, user_id: int):
         """
