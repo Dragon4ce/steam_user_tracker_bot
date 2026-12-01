@@ -5,11 +5,11 @@ from aiogram.fsm.context import FSMContext
 from async_steam_bot.states.tracker_states import UserTrackerState
 from async_steam_bot.keyboards.tracking_methods_selector import tracking_methods_selector
 from async_steam_bot.keyboards.to_method_selector import to_method_selector_tracker
-from async_steam_bot.utils.links import LinksService
+from async_steam_bot.utils_legacy.links import LinksService
 from async_steam_bot.models.database import Database
 from async_steam_bot.models.schemas import Tracker
-from async_steam_bot.services.steam_api import SteamAPIService
-from async_steam_bot.utils.validators import Validator
+from async_steam_bot.services.steam_profile.steam_api import SteamAPIService
+from async_steam_bot.utils_legacy.validators import Validator
 from async_steam_bot.business_logic.bot_logic import delete_message_after_delay
 from async_steam_bot.keyboards.add_trackers_error import add_tracking_errors_keyboard
 from async_steam_bot.rich_messages.steam_tracking_messages import format_tracker_menu

@@ -5,9 +5,9 @@ from aiogram.fsm.context import FSMContext
 from async_steam_bot.states.checker_states import UserCheckerState
 from async_steam_bot.rich_messages.steam_checker_messages import get_checker_info
 from async_steam_bot.keyboards.to_method_selector import to_method_selector_checker
-from async_steam_bot.utils.links import LinksService
-from async_steam_bot.services.steam_api import SteamAPIService
-from async_steam_bot.utils.messages import get_steam_profile_info
+from async_steam_bot.utils_legacy.links import LinksService
+from async_steam_bot.services.steam_profile.steam_api import SteamAPIService
+from async_steam_bot.utils_legacy.messages import get_steam_profile_info
 
 router = Router()
 
