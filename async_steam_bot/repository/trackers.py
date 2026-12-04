@@ -1,6 +1,6 @@
 from aiosqlite import Connection
 from async_steam_bot.repository.base_repo import BaseRepository
-from async_steam_bot.models.schemas import Tracker
+from async_steam_bot.models.schemas import Tracker, TrackerWithDetails, SteamUser
 
 
 class TrackersRepository(BaseRepository):
@@ -76,3 +76,34 @@ class TrackersRepository(BaseRepository):
         steamid_watchers = await self._connection.fetchall(sql="SELECT id FROM GeneralInfo WHERE steamid = ?",
                                                            parameters=(steam_id,))
         return tuple([watcher["id"] for watcher in steamid_watchers]) if steamid_watchers else None
+
+    async def get_user_trackers_with_details(self, user_id: int) -> list[TrackerWithDetails]:
+        sql = """
+            SELECT 
+                g.id, g.steamid, g.track,
+                t.game, t.username, t.online, t.avatar, t.profile_url, t.timecreated, t.lastlogoff, t.privacy_state
+            FROM GeneralInfo g
+            JOIN TrackInfo t ON g.steamid = t.steamid
+            WHERE g.id = ?
+        """
+        rows = await self._connection.fetchall(sql, (user_id,))
+        return [
+            TrackerWithDetails(
+                tracker=Tracker(
+                    user_id=row['id'],
+                    steam_id=row['steamid'],
+                    track_type=row['track'],
+                ),
+                steam_user=SteamUser(
+                    steam_id=row['steamid'],
+                    username=row['username'],
+                    avatar_url=row['avatar'],
+                    profile_url=row['profile_url'],
+                    privacy_state=row['privacy_state'],
+                    time_created=row['timecreated'],
+                    online_status=row['online'],
+                    last_logoff=row['lastlogoff'],
+                    current_game=row['game']
+                ),
+            )
+            for row in rows]
