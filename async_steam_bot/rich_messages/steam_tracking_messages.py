@@ -1,5 +1,5 @@
 from async_steam_bot.models.database import Database
-from async_steam_bot.models.schemas import UserStats
+from async_steam_bot.models.schemas import UserStats, TrackerWithDetails
 from async_steam_bot.services.steam_profile.steam_user_processing import SteamUserProcessing
 from aiogram.types import (
     InputRichBlockDivider,
@@ -18,9 +18,10 @@ from async_steam_bot.utils_legacy.time_utils import Time
 from async_steam_bot.models.schemas import Tracker, TrackMethod
 
 def get_tracking_info(stats: UserStats, username: str) -> InputRichMessage:
+    heading = '\u2800' * 8
     vip_status_text = '✅ Активен' if stats.vip_status else '❌ Не активен'
     answer = InputRichMessage(blocks=[
-        InputRichBlockSectionHeading(text = RichTextBold(text='STEAM TRACKER'), size = 2),
+        InputRichBlockSectionHeading(text = RichTextBold(text=f'{heading}STEAM TRACKER'), size = 2),
         InputRichBlockSectionHeading(text = RichTextBold(text='Система мониторинга'), size = 4),
         InputRichBlockDetails(summary = RichTextBold(text='📈ИНФОРМАЦИЯ О ПОЛЬЗОВАТЕЛЕ'), blocks = [
             InputRichBlockDivider(),
@@ -122,43 +123,52 @@ def get_tracking_info(stats: UserStats, username: str) -> InputRichMessage:
     ])
     return answer
 
-async def format_one_tracker(tracker_object: Tracker) -> InputRichBlockDetails:
-    database = Database()
-    tracker_info = await database.get_info_about_tracker(steam_id=tracker_object.steam_id)
-    online_status = SteamUserProcessing(steam_user=tracker_info).get_online_status_text()
-    tracker_details = InputRichBlockDetails(summary = [RichTextBold(text = f'{tracker_info.username}'),
-                                                       RichTextBold(text = f' — {TrackMethod.get_method_display_name(name=tracker_object.track_type)}')], blocks = [
-        InputRichBlockPhoto(photo = InputMediaPhoto(
-        media=tracker_info.avatar_url)),
-        InputRichBlockParagraph(text = [
-            RichTextBold(text = '👤Никнейм: '),
-            f'{tracker_info.username}\n',
-            RichTextBold(text = '📊 Онлайн статус: '),
-            f'{online_status}\n',
-            RichTextBold(text='🎮 Активность: '),
-            f'{tracker_info.current_game if tracker_info.current_game else "Не играет"}\n',
-            RichTextBold(text='🕦 Последний раз в сети: '),
-            f'{Time.time_since_last_logoff(lastlogoff_time=tracker_info.last_logoff)}\n',
-            RichTextBold(text='🆔 SteamID 64: '),
-            RichTextCode(text = f'{tracker_info.steam_id}\n'),
-            RichTextBold(text='🔗 Ссылка на профиль: '),
-            RichTextUrl(url=f'https://steamcommunity.com/profiles/{tracker_info.steam_id}', text='профиль'),
-            f' '
-        ]),
-        InputRichBlockButtons(buttons = [
-            RichMessageButton(
-                text='➖ УДАЛИТЬ ТРЕКЕР',
-                style = 'danger',
-                callback_data = f'remove_tracker_{tracker_object.user_id}_{tracker_object.steam_id}_{tracker_object.track_type}'
-            )
-        ], align='center'),
-    ])
-    return tracker_details
+def format_one_tracker(item: TrackerWithDetails) -> InputRichBlockDetails:
+    tracker = item.tracker
+    info = item.steam_user
+    online_status = SteamUserProcessing(steam_user=info).get_online_status_text()
 
-async def format_tracker_menu(user_trackers: list) -> InputRichMessage:
-    answer_blocks = [InputRichBlockSectionHeading(text = RichTextBold(text = '✅АКТИВНЫЕ ТРЕКЕРЫ:'), size=2)]
-    for tracker in user_trackers:
-        new_tracker_info = await format_one_tracker(tracker)
+    return InputRichBlockDetails(
+        summary=[
+            RichTextBold(text=f'{info.username}'),
+            RichTextBold(text=f' — {TrackMethod.get_method_display_name(name=tracker.track_type)}'),
+        ],
+        blocks=[
+            InputRichBlockPhoto(photo=InputMediaPhoto(media=info.avatar_url)),
+            InputRichBlockParagraph(text=[
+                RichTextBold(text='👤Никнейм: '),
+                f'{info.username}\n',
+                RichTextBold(text='📊 Онлайн статус: '),
+                f'{online_status}\n',
+                RichTextBold(text='🎮 Активность: '),
+                f'{info.current_game if info.current_game else "Не играет"}\n',
+                RichTextBold(text='🕦 Последний раз в сети: '),
+                f'{Time.time_since_last_logoff(lastlogoff_time=info.last_logoff)}\n',
+                RichTextBold(text='🆔 SteamID 64: '),
+                RichTextCode(text=f'{info.steam_id}\n'),
+                RichTextBold(text='🔗 Ссылка на профиль: '),
+                RichTextUrl(url=f'https://steamcommunity.com/profiles/{info.steam_id}', text='профиль'),
+                ' ',
+            ]),
+            InputRichBlockButtons(
+                buttons=[
+                    RichMessageButton(
+                        text='➖ УДАЛИТЬ ТРЕКЕР',
+                        style='danger',
+                        callback_data=f'remove_tracker_{tracker.user_id}_{tracker.steam_id}_{tracker.track_type}',
+                    )
+                ],
+                align='center',
+            ),
+        ],
+    )
+
+
+def format_tracker_menu(user_trackers: list[TrackerWithDetails]) -> InputRichMessage:
+    heading = '\u2800' * 7
+    answer_blocks = [InputRichBlockSectionHeading(text = RichTextBold(text = f'{heading}АКТИВНЫЕ ТРЕКЕРЫ'), size=2)]
+    for detailised_tracker in user_trackers:
+        new_tracker_info = format_one_tracker(detailised_tracker)
         answer_blocks.append(new_tracker_info)
     answer_blocks.extend([
         InputRichBlockButtons(buttons = [
