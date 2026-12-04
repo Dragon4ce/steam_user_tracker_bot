@@ -19,7 +19,7 @@ class UserStatsRepository(BaseRepository):
         await conn.execute(sql="INSERT OR IGNORE INTO UserStats (user_id, active_trackers, vip_status) VALUES (?, ?, ?)",
                                        parameters = (user_id, 0, False))
 
-    async def start_add_to_bot_users(self, conn: Connection, user_id: int, username: str, start_time: datetime):
+    async def start_add_to_bot_users(self, conn: Connection, user_id: int, username: str, start_time: str):
 
         await conn.execute(sql='''INSERT OR IGNORE INTO BotUsers (id, username, start_time) VALUES (?, ?, ?)''',
                              parameters = (user_id, username, start_time))
@@ -43,7 +43,7 @@ class UserStatsRepository(BaseRepository):
         await conn.execute("UPDATE UserStats SET active_trackers = active_trackers - 1 WHERE user_id = ?",
                                        (user_id,))
 
-    async def get_user_stats(self, conn: Connection, user_id: int) -> UserStats:
+    async def get_user_stats(self, user_id: int, conn: Connection | None = None) -> UserStats | None:
         """
         Возвращает статистику пользователя (в рамках транзакции).
 
@@ -53,12 +53,24 @@ class UserStatsRepository(BaseRepository):
         :param user_id: ID пользователя бота.
         :return: UserStats или None, если записи нет.
         """
-        async with conn.execute("SELECT user_id, active_trackers, vip_status FROM UserStats WHERE user_id = ?",
-                                      (user_id,)) as cursor:
-            raw_stats = dict(await cursor.fetchone())  # (680702513, 0, 0)
-            user_stats = UserStats(user_id=raw_stats['user_id'], tracks_count=raw_stats['active_trackers'],
-                                   vip_status=True if raw_stats['vip_status'] else False)
-            return user_stats
+
+        sql = "SELECT user_id, active_trackers, vip_status FROM UserStats WHERE user_id = ?"
+
+        if conn is not None:
+            async with conn.execute(sql, (user_id,)) as cursor:
+                row = await cursor.fetchone()
+        else:
+            row = await self._connection.fetchone(sql, (user_id,))
+
+        if not row:
+            return None
+
+        return UserStats(
+            user_id=row['user_id'],
+            tracks_count=row['active_trackers'],
+            vip_status=bool(row['vip_status']),
+        )
+
 
     async def get_user_vip_status(self, user_id: int):
         """
