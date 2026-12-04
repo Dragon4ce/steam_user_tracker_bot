@@ -4,19 +4,16 @@ from aiogram.utils.markdown import hide_link
 
 from async_steam_bot.rich_messages.steam_tracking_messages import get_tracking_info
 from aiogram.fsm.context import FSMContext
-
 from async_steam_bot.services.steam_profiles_tracking.tracker_service import TrackerAddStatus, TrackerDeleteStatus
 from async_steam_bot.services.steam_profiles_tracking.tracker_service import TrackerService
 from async_steam_bot.services.steam_profiles_tracking.user_stats_service import UserStatsService
 from async_steam_bot.states.tracker_states import UserTrackerState
 from async_steam_bot.keyboards.tracking_methods_selector import tracking_methods_selector
 from async_steam_bot.keyboards.to_method_selector import to_method_selector_tracker
-from async_steam_bot.models.database import Database
 from async_steam_bot.models.schemas import Tracker
 from async_steam_bot.keyboards.add_trackers_error import add_tracking_errors_keyboard
 from async_steam_bot.rich_messages.steam_tracking_messages import format_tracker_menu
 from async_steam_bot.rich_messages.template_messages import TEMPLATE_MESSAGES, successful_addition_message
-from async_steam_bot.utilities.validators import TelegramValidator
 
 router = Router()
 
@@ -48,23 +45,6 @@ async def add_tracker_link_input(callback: CallbackQuery,
 @router.message(UserTrackerState.steam_link)
 async def add_tracker_track_type_selector(message: Message,
                                        state: FSMContext, tracker_service: TrackerService):
-    # database = Database()
-    # steam_id_input = await LinksService(message.text).check_steamid_message()
-    # if not steam_id_input:
-    #     input_error_msg = "❌ **Неверный SteamID\\. Введите SteamID снова или отмените действие\\!**"
-    #     error_keyboard = add_tracking_errors_keyboard()
-    #     await message.answer(text = input_error_msg,
-    #                          reply_markup=error_keyboard,
-    #                          parse_mode = 'MarkdownV2')
-    #     return
-    # steam_user = await SteamAPIService(steam_id=int(steam_id_input)).get_steam_user_info()
-    # if not steam_user:
-    #     error_keyboard = add_tracking_errors_keyboard()
-    #     error_message = f'_Ошибка обращения к API\\! Проверьте корректность введенного SteamID или отмените действие\\!_'
-    #     await message.answer(text = error_message,
-    #         reply_markup=error_keyboard,
-    #         parse_mode='MarkdownV2')
-    #     return
     raw_steam_link = message.text
     addition_state, steamid = await tracker_service.prepare_steam_link(raw_link=raw_steam_link)
     if addition_state != TrackerAddStatus.STEAM_LINK_ACCEPTED:
@@ -74,11 +54,6 @@ async def add_tracker_track_type_selector(message: Message,
         return
     await state.update_data(steamid=steamid)
 
-    # await state.update_data(steamid_input=steam_user)
-    # answer =
-    # vip_status = await database.check_user_vip(user_id=message.from_user.id)
-    # keyboard = await tracking_methods_selector(is_vip=vip_status)
-    # await message.answer(text=answer, parse_mode='MarkdownV2', reply_markup=keyboard)
     await state.set_state(UserTrackerState.track_type)
     choose_method_answer = TEMPLATE_MESSAGES['tracking_method_selector']
     vip_status = (await state.get_data())['is_vip']
