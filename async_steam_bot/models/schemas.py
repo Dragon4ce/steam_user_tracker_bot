@@ -27,6 +27,10 @@ class SteamUser(BaseModel):
     current_game: Optional[str] = Field(validation_alias=AliasChoices('gameextrainfo', 'game'), serialization_alias='game', default=None)
     last_logoff: Optional[int] = Field(validation_alias='lastlogoff', serialization_alias='lastlogoff', default=None)
 
+    @property
+    def is_private(self) -> bool:
+        """Возвращает True, если профиль скрыт настройками приватности."""
+        return self.privacy_state != 3
 
 @dataclass
 class Tracker:
@@ -53,6 +57,11 @@ class Tracker:
             steam_id= row[1],
             track_type= row[2]
         )
+
+class TrackerWithDetails(BaseModel):
+    tracker: Tracker
+    steam_user: SteamUser
+
 
 @dataclass
 class ChangesInfo:
@@ -118,7 +127,7 @@ class TrackMethod:
 
 
     METHODS = {
-        'online': ('🟢 Онлайн', 'online'),
+        'online': ('🟢 Онлайн-статус', 'online'),
         'game': ('🎮 Игра', 'game'),
         'username': ('📝 Никнейм', 'username'),
         'avatar': ('🖼️ Аватар', 'avatar'),
@@ -154,15 +163,5 @@ class TrackMethod:
             if f'add_track_{name}' in callback_data:
                 return cls(name=name, display_name=display)
         return None
-
-@dataclass
-
-class SteamLink:
-    raw_link: str
-    steam_id: Optional[int] = None
-    is_valid: bool = False
-
-    def get_steam_id(self) -> Optional[int]:
-        return self.steam_id
 
 
