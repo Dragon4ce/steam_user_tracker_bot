@@ -29,3 +29,4 @@ class SteamLinkResolver:
             return steam_id
         else:
             return None
+
