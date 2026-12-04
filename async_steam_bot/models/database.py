@@ -1,4 +1,6 @@
 import asyncio
+from typing import List
+
 import aiosqlite
 from async_steam_bot.config import db_path
 from async_steam_bot.models.schemas import Tracker, UserStats, SteamUser
@@ -78,7 +80,7 @@ class Database:
                         return True
                     return False
 
-    async def get_user_trackers_from_db(self, user_id: int):
+    async def get_user_trackers_from_db(self, user_id: int) -> List[Tracker] | None:
 
         """Функция, позволяющая получить все текущие трекеры пользователя в формате кортежа с вложенными кортежами."""
 
@@ -151,7 +153,8 @@ class Database:
     async def get_info_about_tracker(self, steam_id: int) -> SteamUser | None:
 
         """Функция для получения информации о Steam-профиле из БД. Пример выходных данных:
-        ('0', '✞ DragonAce ✞', 0, 'https://avatars.steamstatic.com/8df3fbb9717a9433d4c709138700c25228676cb9_full.jpg')"""
+        ('0', '✞ DragonAce ✞',
+         0, 'https://avatars.steamstatic.com/8df3fbb9717a9433d4c709138700c25228676cb9_full.jpg')"""
 
         async with self.lock:
             async with aiosqlite.connect(self.db_file) as connection:
@@ -166,7 +169,8 @@ class Database:
 
     async def update_tracker_info(self, steam_user: SteamUser):
 
-        """Функция для обновления информации о трекере. Используется при каждом вызове обновления информации о всех трекерах в БД."""
+        """Функция для обновления информации о трекере.
+            Используется при каждом вызове обновления информации о всех трекерах в БД."""
 
         async with self.lock:
             async with aiosqlite.connect(self.db_file) as connection:
@@ -268,4 +272,5 @@ class Database:
             async with aiosqlite.connect(self.db_file) as connection:
                 async with connection.execute("SELECT vip_status FROM UserStats WHERE user_id = ?", (user_id,)) as cursor:
                     user_vip_status = await cursor.fetchone()
+                    print(user_vip_status)
                     return True if user_vip_status[0] == 1 else False

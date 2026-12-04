@@ -2,7 +2,6 @@ import re
 from dataclasses import dataclass
 from enum import Enum
 from typing import Optional
-from async_steam_bot.models.schemas import SteamLink
 
 class LinkType(str, Enum):
     STEAM_ID = "steam_id"
@@ -26,13 +25,15 @@ class SteamLink:
                 raise ValueError("INVALID не должен иметь значения")
 
     @staticmethod
-    def parse_steamid_link(raw_link: str) -> SteamLink:
+    def parse_steamid_link(raw_link: str):
         raw_link = raw_link.strip()
         if raw_link.isdigit() and len(raw_link) == 17:
             return SteamLink(LinkType.STEAM_ID, raw_link)
         elif id_match := re.search(r"steamcommunity\.com/id/([a-zA-Z0-9-_]+)", raw_link):
             return SteamLink(LinkType.VANITY, id_match.group(1))
-        elif id_match := re.search(r"steamcommunity\.com/profiles/(\d+)", raw_link):
+        elif id_match := re.search(r"steamcommunity\.com/profiles/(\d{17})", raw_link):
             return SteamLink(LinkType.STEAM_ID, id_match.group(1))
         else:
             return SteamLink(LinkType.INVALID, None)
+
+

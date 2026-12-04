@@ -1,6 +1,6 @@
 from async_steam_bot.models.database import Database
 from async_steam_bot.utils_legacy.messages import format_notifier_message
-from async_steam_bot.utils_legacy.validators import Validator
+from async_steam_bot.utilities.validators import TelegramValidator
 from aiogram.types import URLInputFile
 
 async def send_notification_to_all_watchers(steam_id: int, changes: list, bot):
@@ -13,7 +13,7 @@ async def send_notification_to_all_watchers(steam_id: int, changes: list, bot):
         return
 
     username = await database.get_tracker_username_from_db(steam_id=steam_id)
-    valid_username = await Validator().escape_markdown(username)
+    valid_username = TelegramValidator.escape_markdown(username)
 
     for user_id, track_types_list in watchers_dict.items():
         if 'fulltrack' in track_types_list:
