@@ -1,21 +1,30 @@
 from aiosqlite import Connection
 from enum import Enum
-from async_steam_bot.models.schemas import Tracker, SteamUser
+from async_steam_bot.models.schemas import Tracker, SteamUser, UserStats, TrackerWithDetails
 from async_steam_bot.repository.serialized_connections import SerializedConnection
 from async_steam_bot.repository.user_stats import UserStatsRepository
 from async_steam_bot.repository.trackers import TrackersRepository
 from async_steam_bot.repository.trackers_info import TrackersInfoRepository
+from async_steam_bot.utilities.steam_links_resolving import SteamLinkResolver
+from async_steam_bot.models.steam_links_parsing import SteamLink
+from async_steam_bot.services.steam_profile.steam_api import SteamAPIService
+
 
 class TrackerAddStatus(str, Enum):
-    ADDED = 'added'
-    DUPLICATE = 'duplicate'
-    LIMIT_EXCEEDED = 'limit exceeded'
-    INVALID = 'invalid'
+    ADDED = 'addition_tracker_added'
+    DUPLICATE = 'addition_duplicate'
+    API_ERROR = 'addition_api_error'
+    INVALID_LINK = 'addition_invalid_steam_link'
+    UNKNOWN_ERROR = 'unknown_error'
+    LIMIT_EXCEEDED = 'addition_limit_exceed'
+    STEAM_LINK_ACCEPTED = 'addition_steam_link_accepted'
 
 class TrackerDeleteStatus(str, Enum):
-    SUCCESSFULLY_DELETED = 'successfully deleted'
-    ALREADY_DELETED = 'already deleted'
-    NO_TRACKERS = 'no trackers found'
+    DELETED = 'deleted'
+    ALREADY_DELETED = 'already_deleted'
+    UNKNOWN_ERROR = 'unknown_error'
+    NO_TRACKERS = 'no_trackers'
+
 
 
 class TrackerService:
@@ -56,10 +65,10 @@ class TrackerService:
         :return: статус операции (ADDED / DUPLICATE / LIMIT_EXCEEDED).
         """
 
-        async def _do(conn: Connection):
+        async def _do(conn: Connection) -> TrackerAddStatus:
             if await self._trackers_repo.check_exists(conn, tracker):
                 return TrackerAddStatus.DUPLICATE
-            user_stats = await self._user_stats_repo.get_user_stats(conn, tracker.user_id)
+            user_stats = await self._user_stats_repo.get_user_stats(conn=conn, user_id=tracker.user_id)
             if not user_stats.can_add_tracks():
                 return TrackerAddStatus.LIMIT_EXCEEDED
             await self._trackers_repo.add(conn, tracker)
@@ -85,59 +94,42 @@ class TrackerService:
         """
 
         async def _do(conn: Connection):
-            user_stats = await self._user_stats_repo.get_user_stats(conn, tracker.user_id)
+            user_stats = await self._user_stats_repo.get_user_stats(conn=conn, user_id=tracker.user_id)
             if user_stats.tracks_count == 0:
                 return TrackerDeleteStatus.NO_TRACKERS
             if not(await self._trackers_repo.check_exists(conn, tracker)):
                 return TrackerDeleteStatus.ALREADY_DELETED
             await self._trackers_repo.delete(conn, tracker)
             await self._user_stats_repo.decrease_user_trackers_count(conn, tracker.user_id)
-            return TrackerDeleteStatus.SUCCESSFULLY_DELETED
+            return TrackerDeleteStatus.DELETED
 
         return await self._connection.transaction(func=_do)
 
+    async def prepare_steam_link(self, raw_link: str) -> tuple[TrackerAddStatus, int | None]:
+        validated_link = SteamLink.parse_steamid_link(raw_link = raw_link)
+        if validated_link.value is None:
+            return TrackerAddStatus.INVALID_LINK, None
+        resolved_steamid = await SteamLinkResolver(steam_profile_link=validated_link).resolve_steam_link()
+        if resolved_steamid is None:
+            return TrackerAddStatus.API_ERROR, None
+        return TrackerAddStatus.STEAM_LINK_ACCEPTED, int(resolved_steamid),
 
-import asyncio, os, dotenv
-from async_steam_bot.repository.connections_factory import create_serialized_connection
-dotenv.load_dotenv(dotenv_path=r'C:\Users\grmld\PycharmProjects\async_telegram_bot\.env')
-db_path = os.environ.get("DATABASE_PATH")
+    async def add_tracker_procedure(self, user_id: int, steam_id: int, track_type: str) -> tuple[TrackerAddStatus, SteamUser | None]:
+        tracker = Tracker(user_id=user_id, steam_id=steam_id, track_type=track_type)
+        steam_user_info = await SteamAPIService(steam_id=steam_id).get_steam_user_info()
+        if steam_user_info is None:
+            return TrackerAddStatus.API_ERROR, None
+        try:
+            return await self.add_tracker_transaction(tracker = tracker, steam_user = steam_user_info), steam_user_info
+        except Exception:
+            return TrackerAddStatus.UNKNOWN_ERROR, None
 
-async def main():
-    connection = await create_serialized_connection(db_path)
-    try:
-        trackers_repo = TrackersRepository(connection)
-        user_stats_repo = UserStatsRepository(connection)
-        trackers_info_repo = TrackersInfoRepository(connection)
+    async def get_current_user_trackers(self, user_id: int) -> tuple[Tracker] | None:
+        return await self._trackers_repo.get_user_trackers_list(user_id=user_id)
 
-        service = TrackerService(
-            connection=connection,
-            user_stats_repo=user_stats_repo,
-            trackers_repo=trackers_repo,
-            trackers_info_repo=trackers_info_repo,
-        )
+    async def get_user_trackers_with_details(self, user_id: int) -> list[TrackerWithDetails]:
+        return await self._trackers_repo.get_user_trackers_with_details(user_id=user_id)
 
-        tracker = Tracker(user_id=575085617, steam_id=76561199466124723, track_type="online")
-        steam_user = SteamUser(steam_id=76561199466124722,
-                               username="Test",
-                               online_status=0,
-                               privacy_state=0,
-                               time_created=0,
-                               last_logoff=0,
-                               current_game='None',
-                               profile_url='None',
-                               avatar_url='None',)
+    async def tracker_delete_procedure(self, tracker: Tracker) -> TrackerDeleteStatus:
+        return await self.delete_tracker_transaction(tracker=tracker)
 
-        print(await service.add_tracker_transaction(tracker, steam_user))
-
-        # проверка: прочитать из БД
-        #rows = await trackers_repo.get_user_trackers_list(user_id=680702513)
-        #print("Trackers:", *[f'{row}' for row in rows], sep="\n")
-        #watchers = await trackers_repo.get_steamid_watchers(steam_id=76561199466124723)
-        #print(watchers)
-        #print(await trackers_info_repo.get_tracker_details(steam_id=76561199466124722))
-        row = await user_stats_repo.get_user_vip_status(user_id=680702513)
-        print(row['vip_status'])
-    finally:
-        await connection.close()
-
-asyncio.run(main())
