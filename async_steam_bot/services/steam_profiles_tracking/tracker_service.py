@@ -1,20 +1,21 @@
-from aiosqlite import Connection
 from enum import Enum
-from async_steam_bot.models.schemas import Tracker, SteamUser, UserStats, TrackerWithDetails
+
+from aiosqlite import Connection
+
+from async_steam_bot.models.schemas import Tracker, SteamUser, TrackerWithDetails
 from async_steam_bot.repository.serialized_connections import SerializedConnection
-from async_steam_bot.repository.user_stats import UserStatsRepository
 from async_steam_bot.repository.trackers import TrackersRepository
 from async_steam_bot.repository.trackers_info import TrackersInfoRepository
-from async_steam_bot.utilities.steam_links_resolving import SteamLinkResolver
-from async_steam_bot.models.steam_links_parsing import SteamLink
+from async_steam_bot.repository.user_stats import UserStatsRepository
 from async_steam_bot.services.steam_profile.steam_api import SteamAPIService
+from async_steam_bot.services.steam_profile.steam_profile_service import SteamProfileService, SteamProfileStatus
 
 
 class TrackerAddStatus(str, Enum):
     ADDED = 'addition_tracker_added'
     DUPLICATE = 'addition_duplicate'
-    API_ERROR = 'addition_api_error'
-    INVALID_LINK = 'addition_invalid_steam_link'
+    API_ERROR = 'api_error'
+    INVALID_LINK = 'invalid_steam_link'
     UNKNOWN_ERROR = 'unknown_error'
     LIMIT_EXCEEDED = 'addition_limit_exceed'
     STEAM_LINK_ACCEPTED = 'addition_steam_link_accepted'
@@ -25,8 +26,6 @@ class TrackerDeleteStatus(str, Enum):
     UNKNOWN_ERROR = 'unknown_error'
     NO_TRACKERS = 'no_trackers'
 
-
-
 class TrackerService:
     """Сервис (use case) для работы с трекерами пользователя.
     Оркеструет репозитории и обеспечивает атомарность операций
@@ -35,7 +34,8 @@ class TrackerService:
     def __init__(self, connection: SerializedConnection,
                  user_stats_repo: UserStatsRepository,
                  trackers_repo: TrackersRepository,
-                 trackers_info_repo: TrackersInfoRepository):
+                 trackers_info_repo: TrackersInfoRepository,
+                 steam_profile_service: SteamProfileService,):
         """
         :param connection: обёртка над соединением (открывает транзакции).
         :param user_stats_repo: репозиторий статистики пользователя.
@@ -47,6 +47,7 @@ class TrackerService:
         self._user_stats_repo = user_stats_repo
         self._trackers_repo = trackers_repo
         self._trackers_info_repo = trackers_info_repo
+        self._steam_profile_service = steam_profile_service
 
     async def add_tracker_transaction(self, tracker: Tracker, steam_user: SteamUser):
 
@@ -106,13 +107,12 @@ class TrackerService:
         return await self._connection.transaction(func=_do)
 
     async def prepare_steam_link(self, raw_link: str) -> tuple[TrackerAddStatus, int | None]:
-        validated_link = SteamLink.parse_steamid_link(raw_link = raw_link)
-        if validated_link.value is None:
+        status, steam_id = await self._steam_profile_service.steam_link_resolving_procedure(raw_link)
+        if status == SteamProfileStatus.INVALID_LINK:
             return TrackerAddStatus.INVALID_LINK, None
-        resolved_steamid = await SteamLinkResolver(steam_profile_link=validated_link).resolve_steam_link()
-        if resolved_steamid is None:
+        if status == SteamProfileStatus.API_ERROR:
             return TrackerAddStatus.API_ERROR, None
-        return TrackerAddStatus.STEAM_LINK_ACCEPTED, int(resolved_steamid),
+        return TrackerAddStatus.STEAM_LINK_ACCEPTED, steam_id
 
     async def add_tracker_procedure(self, user_id: int, steam_id: int, track_type: str) -> tuple[TrackerAddStatus, SteamUser | None]:
         tracker = Tracker(user_id=user_id, steam_id=steam_id, track_type=track_type)
@@ -132,4 +132,6 @@ class TrackerService:
 
     async def tracker_delete_procedure(self, tracker: Tracker) -> TrackerDeleteStatus:
         return await self.delete_tracker_transaction(tracker=tracker)
+
+
 
