@@ -1,7 +1,8 @@
 from dataclasses import dataclass
 from typing import List
 from typing import Optional
-from pydantic import BaseModel, Field, field_validator, create_model, AliasChoices, ConfigDict
+
+from pydantic import BaseModel, Field, AliasChoices, ConfigDict
 
 
 class SteamUser(BaseModel):
@@ -31,6 +32,17 @@ class SteamUser(BaseModel):
     def is_private(self) -> bool:
         """Возвращает True, если профиль скрыт настройками приватности."""
         return self.privacy_state != 3
+    @property
+    def online_status_text(self) -> str:
+        ONLINE_STATUS_STATES = {
+            0: "🔴 Оффлайн",
+            1: "🟢 Онлайн",
+            2: "🔴 Занят",
+            3: "🌙 Отошёл",
+            4: "💤 Спит",
+            5: "🎮 Ищет игру"
+        }
+        return ONLINE_STATUS_STATES.get(self.online_status, "❓ Неизвестно")
 
 @dataclass
 class Tracker:
@@ -124,8 +136,6 @@ class UserStats:
 class TrackMethod:
     name: str
     display_name: str = ''
-
-
     METHODS = {
         'online': ('🟢 Онлайн-статус', 'online'),
         'game': ('🎮 Игра', 'game'),
@@ -139,23 +149,16 @@ class TrackMethod:
         return TrackMethod.METHODS[name][0]
 
     @classmethod
-    def get_free_methods(cls) -> list['TrackMethod']:
-        return [
+    def get_tracking_methods(cls, is_vip: bool = False) -> list['TrackMethod']:
+        methods = [
             cls(name='online', display_name='🟢 Онлайн'),
             cls(name='game', display_name='🎮 Игра'),
             cls(name='username', display_name='📝 Никнейм'),
             cls(name='avatar', display_name='🖼️ Аватар'),
         ]
-
-    @classmethod
-    def get_vip_methods(cls) -> list['TrackMethod']:
-        return [
-            cls(name='online', display_name='🟢 Онлайн'),
-            cls(name='game', display_name='🎮 Игра'),
-            cls(name='username', display_name='📝 Никнейм'),
-            cls(name='avatar', display_name='🖼️ Аватар'),
-            cls(name='fulltrack', display_name='🔥 FULLTRACK')
-        ]
+        if is_vip:
+            methods.append(cls(name='fulltrack', display_name='🔥 FULLTRACK'))
+        return methods
 
     @classmethod
     def get_method_by_name(cls, callback_data: str) -> "TrackMethod":
