@@ -1,4 +1,3 @@
-import datetime
 from aiosqlite import Connection
 
 from async_steam_bot.models.schemas import UserStats

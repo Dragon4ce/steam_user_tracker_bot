@@ -1,32 +1,26 @@
-from typing import List
+from typing import Any
 from async_steam_bot.models.schemas import SteamUser
 
 
 class SteamUserProcessing:
-    def __init__(self, steam_user: SteamUser):
-        self._user = steam_user
-        self._ONLINE_STATUS = {
-        0: "🔴 Оффлайн",
-        1: "🟢 Онлайн",
-        2: "🔴 Занят",
-        3: "🌙 Отошёл",
-        4: "💤 Спит",
-        5: "🎮 Ищет игру"
+    _TRACKED_FIELDS = {
+        'online': 'online_status',
+        'username': 'username',
+        'game': 'current_game',
+        'avatar': 'avatar_url',
+        'profileurl': 'profile_url',
     }
 
-    def find_updated_params(self, new_data: SteamUser) -> List[str] | None:
-        updated_params = []
-        if self._user.online_status != new_data.online_status:
-            updated_params.append('online')
-        if self._user.username !=  new_data.username:
-            updated_params.append('username')
-        if self._user.current_game != new_data.current_game:
-            updated_params.append('game')
-        if self._user.avatar_url != new_data.avatar_url:
-            updated_params.append('avatar')
-        return updated_params if updated_params else None
-
-    def get_online_status_text(self) -> str:
-        """Получить текстовый статус онлайн"""
-        return self._ONLINE_STATUS.get(self._user.online_status, "❓ Неизвестно")
-
+    @classmethod
+    def find_updated_params(
+        cls, old_data: SteamUser, new_data: SteamUser) -> list[tuple[str, Any, Any]]:
+        changes = []
+        for track_key, model_attr in cls._TRACKED_FIELDS.items():
+            old_val = getattr(old_data, model_attr)
+            new_val = getattr(new_data, model_attr)
+            if old_val != new_val:
+                if track_key == 'online':
+                    old_val = old_data.online_status_text
+                    new_val = new_data.online_status_text
+                changes.append((track_key, old_val, new_val))
+        return changes
