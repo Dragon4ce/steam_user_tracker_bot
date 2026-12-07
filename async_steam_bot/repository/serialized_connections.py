@@ -11,11 +11,15 @@ class SerializedConnection:
 
     async def execute(self, sql: str, parameters: Iterable[Any] = ()) -> aiosqlite.Cursor:
         async with self._lock:
-            return await self._conn.execute(sql, parameters)
+            cursor = await self._conn.execute(sql, parameters)
+            await self._conn.commit()
+            return cursor
 
     async def executemany(self, sql: str, parameters: Iterable[Iterable[Any]] = ()) -> aiosqlite.Cursor:
         async with self._lock:
-            return await self._conn.executemany(sql, parameters)
+            cursor = await self._conn.executemany(sql, parameters)
+            await self._conn.commit()
+            return cursor
 
     async def commit(self) -> None:
         async with self._lock:
