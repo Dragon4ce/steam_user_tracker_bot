@@ -4,10 +4,10 @@ import logging
 from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.types import Message, CallbackQuery
-from async_steam_bot.rich_messages.template_messages import TEMPLATE_MESSAGES
-from async_steam_bot.rich_messages.menus_messages import get_start_message
-from async_steam_bot.services.steam_profiles_tracking.user_stats_service import UserStatsService
 
+from async_steam_bot.rich_messages.menus_messages import get_start_message
+from async_steam_bot.rich_messages.template_messages import TEMPLATE_MESSAGES
+from async_steam_bot.services.steam_profiles_tracking.user_stats_service import UserStatsService
 
 router = Router()
 

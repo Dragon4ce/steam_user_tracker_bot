@@ -1,19 +1,18 @@
 from aiogram import Router, F
-from aiogram.types import CallbackQuery, Message
-from aiogram.utils.markdown import hide_link
-
-from async_steam_bot.rich_messages.steam_tracking_messages import get_tracking_info
 from aiogram.fsm.context import FSMContext
+from aiogram.types import CallbackQuery, Message
+
+from async_steam_bot.keyboards.add_trackers_error import add_tracking_errors_keyboard
+from async_steam_bot.keyboards.to_method_selector import to_method_selector_tracker
+from async_steam_bot.keyboards.tracking_methods_selector import tracking_methods_selector
+from async_steam_bot.models.schemas import Tracker
+from async_steam_bot.rich_messages.steam_tracking_messages import format_tracker_menu
+from async_steam_bot.rich_messages.steam_tracking_messages import get_tracking_info
+from async_steam_bot.rich_messages.template_messages import TEMPLATE_MESSAGES, successful_addition_message
 from async_steam_bot.services.steam_profiles_tracking.tracker_service import TrackerAddStatus, TrackerDeleteStatus
 from async_steam_bot.services.steam_profiles_tracking.tracker_service import TrackerService
 from async_steam_bot.services.steam_profiles_tracking.user_stats_service import UserStatsService
 from async_steam_bot.states.tracker_states import UserTrackerState
-from async_steam_bot.keyboards.tracking_methods_selector import tracking_methods_selector
-from async_steam_bot.keyboards.to_method_selector import to_method_selector_tracker
-from async_steam_bot.models.schemas import Tracker
-from async_steam_bot.keyboards.add_trackers_error import add_tracking_errors_keyboard
-from async_steam_bot.rich_messages.steam_tracking_messages import format_tracker_menu
-from async_steam_bot.rich_messages.template_messages import TEMPLATE_MESSAGES, successful_addition_message
 
 router = Router()
 
