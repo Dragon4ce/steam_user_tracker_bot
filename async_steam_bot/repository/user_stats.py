@@ -1,8 +1,8 @@
-from datetime import datetime
-
 from aiosqlite import Connection
+
 from async_steam_bot.models.schemas import UserStats
 from async_steam_bot.repository.base_repo import BaseRepository
+
 
 class UserStatsRepository(BaseRepository):
     """Репозиторий статистики пользователей (таблица UserStats)."""
