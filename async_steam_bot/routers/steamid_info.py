@@ -34,7 +34,7 @@ async def steamid64_check(
         state: FSMContext, checker_service: CheckerService
         ):
     steamid_input = message.text.strip()
-    status, steam_user_info = await checker_service.check_steamid_profile(raw_link=steamid_input)
+    status, steam_user_info = await checker_service.check_steam_id_profile(raw_link=steamid_input)
     if status != CheckProfileStatus.SUCCESSFUL:
         invalid_link_message = TEMPLATE_MESSAGES['invalid_link']
         await message.answer(text=invalid_link_message, parse_mode='MarkdownV2')
