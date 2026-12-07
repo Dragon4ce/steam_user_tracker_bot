@@ -1,35 +1,9 @@
 from aiogram.types import (
-    InputRichBlockBlockQuotation,
-    InputRichBlockDivider,
-    InputRichBlockFooter,
-    InputRichBlockMathematicalExpression,
-    InputRichBlockParagraph,
-    InputRichBlockSectionHeading,
-    InputRichBlockDetails,
-    InputRichBlockTable,
-    InputRichMessage,
-    Message,
-    RichBlockTableCell,
-    RichTextAnchor,
-    RichTextAnchorLink,
     RichTextBold,
-    RichTextCode,
-    RichTextItalic,
-    RichTextSpoiler,
-    RichTextSuperscript,
-    InputRichBlockList,
-    InputRichBlockListItem,
-    InputRichBlockPullQuotation,
-    CallbackQuery,
-    CopyTextButton,
-    DisabledButton,
     InputRichBlockButtons,
-    InputRichBlockParagraph,
     InputRichBlockSectionHeading,
     InputRichMessage,
-    Message,
     RichMessageButton,
-    RichTextButton,
 )
 from aiogram.utils.markdown import hide_link
 
@@ -94,7 +68,6 @@ METHOD_SWAP_MSG = InputRichMessage(blocks = [
     ], align='center'),
 ])
 
-
 TEMPLATE_MESSAGES = {
     'unknown_command': UNKNOWN_COMMAND,
     'no_trackers': NO_TRACKERS,
@@ -107,8 +80,8 @@ TEMPLATE_MESSAGES = {
     'steam_link_input': INPUT_STEAMID_LINK,
     'addition_limit_exceed': LIMIT_EXCEEDED_TEXT,
     'addition_duplicate': DUPLICATE_TRACKER,
-    'addition_api_error': STEAM_API_ERROR,
-    'addition_invalid_steam_link': INVALID_LINK,
+    'api_error': STEAM_API_ERROR,
+    'invalid_steam_link': INVALID_LINK,
     'unknown_error': UNKNOWN_ERROR,
     'addition_tracker_added': '1',
     'privacy_state_warning': PRIVATE_PROFILE_WARN,
