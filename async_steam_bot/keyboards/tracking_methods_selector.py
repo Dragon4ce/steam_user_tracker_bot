@@ -1,14 +1,12 @@
-from aiogram.utils.keyboard import InlineKeyboardBuilder
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.utils.keyboard import InlineKeyboardBuilder
+
 from async_steam_bot.models.schemas import TrackMethod
 
-#TODO: Дописать фуллтрек вилку
+
 async def tracking_methods_selector(is_vip: bool) -> InlineKeyboardMarkup:
     keyboard = InlineKeyboardBuilder()
-    if is_vip:
-        methods = TrackMethod.get_vip_methods()
-    else:
-        methods = TrackMethod.get_free_methods()
+    methods = TrackMethod.get_tracking_methods(is_vip=is_vip)
     for method in methods:
         keyboard.add(InlineKeyboardButton(text=method.display_name,
                                           callback_data=f'track_{method.name}')

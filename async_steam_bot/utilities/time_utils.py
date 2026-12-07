@@ -1,7 +1,7 @@
 import datetime
 from datetime import datetime
 
-class Time:
+class TimeFormatter:
     def __init__(self, unix_time):
         self._unix_time = str(unix_time)
         self._formatted_unix_time = datetime.fromtimestamp(int(unix_time)).strftime('%Y-%m-%d')

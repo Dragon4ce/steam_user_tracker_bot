@@ -1,57 +1,48 @@
 from dataclasses import dataclass
-from typing import Optional, List, Any, Dict
-import asyncio
-@dataclass
-class SteamUser:
-    """Данные пользователя Steam"""
-    steam_id: int
-    username: str
-    online: int  # 0 - оффлайн, 1 - онлайн, 2 - занят, 3 - отошёл, 4 - сон, 5 - ищет игру
-    game: Optional[str]
-    avatar: Optional[str]
-    timecreated: Optional[int]
-    profile_url: str
-    privacy_state: int
-    lastlogoff: int
+from typing import List
+from typing import Optional
 
-    ONLINE_STATUS = {
-        0: "🔴 Оффлайн",
-        1: "🟢 Онлайн",
-        2: "🔴 Занят",
-        3: "🌙 Отошёл",
-        4: "💤 Спит",
-        5: "🎮 Ищет игру"
-    }
-    def is_online(self) -> bool:
-        return self.online != 0
+from pydantic import BaseModel, Field, AliasChoices, ConfigDict
 
 
-    def get_online_status_text(self) -> str:
-        """Получить текстовый статус онлайн"""
-        return self.ONLINE_STATUS.get(self.online, "❓ Неизвестно")
+class SteamUser(BaseModel):
+    """
+    Pydantic-модель для данных, принимаемых от SteamAPI по Steam-профилю
+    """
+    model_config = ConfigDict(populate_by_name=True, extra='ignore')
 
-    async def to_dict(self) -> Dict[str, Any]:
-        """Преобразует в словарь для сохранения в кэш/БД"""
-        return {
-            'online': self.online,
-            'username': self.username,
-            'game': self.game,
-            'avatar': self.avatar,
-            'profileurl': self.profile_url
+    """
+    Неизменные постоянные параметры от SteamAPI
+    """
+    steam_id: int = Field(validation_alias='steamid', serialization_alias='steamid')
+    profile_url: str = Field(validation_alias=AliasChoices('profileurl', 'profile_url'), serialization_alias='profile_url')
+    username: str = Field(validation_alias=AliasChoices('personaname', 'username'), serialization_alias='username')
+    privacy_state: int = Field(validation_alias=AliasChoices('communityvisibilitystate', 'privacy_state'), serialization_alias='privacy_state')
+    time_created: int = Field(validation_alias='timecreated', serialization_alias='timecreated')
+    avatar_url: str = Field(validation_alias=AliasChoices('avatarfull', 'avatar'), serialization_alias='avatar')
+    online_status: int = Field(validation_alias=AliasChoices('personastate', 'online'), serialization_alias='online')
+
+    """
+    Опциональные параметры
+    """
+    current_game: Optional[str] = Field(validation_alias=AliasChoices('gameextrainfo', 'game'), serialization_alias='game', default=None)
+    last_logoff: Optional[int] = Field(validation_alias='lastlogoff', serialization_alias='lastlogoff', default=None)
+
+    @property
+    def is_private(self) -> bool:
+        """Возвращает True, если профиль скрыт настройками приватности."""
+        return self.privacy_state != 3
+    @property
+    def online_status_text(self) -> str:
+        ONLINE_STATUS_STATES = {
+            0: "🔴 Оффлайн",
+            1: "🟢 Онлайн",
+            2: "🔴 Занят",
+            3: "🌙 Отошёл",
+            4: "💤 Спит",
+            5: "🎮 Ищет игру"
         }
-
-    def diff(self, other: 'SteamUser') -> List[str]:
-        """Возвращает список полей, которые изменились"""
-        changed = []
-        if self.online != other.online:
-            changed.append('online')
-        if self.username != other.username:
-            changed.append('username')
-        if self.game != other.game:
-            changed.append('game')
-        if self.avatar != other.avatar:
-            changed.append('avatar')
-        return changed
+        return ONLINE_STATUS_STATES.get(self.online_status, "❓ Неизвестно")
 
 @dataclass
 class Tracker:
@@ -70,10 +61,6 @@ class Tracker:
             return True
         return self.track_type in changed_params
 
-    def to_tuple(self) -> tuple:
-        return (self.user_id, self.steam_id, self.track_type)
-
-
     @classmethod
     def from_db_row(cls, row: tuple) -> 'Tracker':
         """Из строки БД (steamid, track)"""
@@ -82,6 +69,11 @@ class Tracker:
             steam_id= row[1],
             track_type= row[2]
         )
+
+class TrackerWithDetails(BaseModel):
+    tracker: Tracker
+    steam_user: SteamUser
+
 
 @dataclass
 class ChangesInfo:
@@ -144,10 +136,8 @@ class UserStats:
 class TrackMethod:
     name: str
     display_name: str = ''
-
-
     METHODS = {
-        'online': ('🟢 Онлайн', 'online'),
+        'online': ('🟢 Онлайн-статус', 'online'),
         'game': ('🎮 Игра', 'game'),
         'username': ('📝 Никнейм', 'username'),
         'avatar': ('🖼️ Аватар', 'avatar'),
@@ -159,23 +149,16 @@ class TrackMethod:
         return TrackMethod.METHODS[name][0]
 
     @classmethod
-    def get_free_methods(cls) -> list['TrackMethod']:
-        return [
+    def get_tracking_methods(cls, is_vip: bool = False) -> list['TrackMethod']:
+        methods = [
             cls(name='online', display_name='🟢 Онлайн'),
             cls(name='game', display_name='🎮 Игра'),
             cls(name='username', display_name='📝 Никнейм'),
             cls(name='avatar', display_name='🖼️ Аватар'),
         ]
-
-    @classmethod
-    def get_vip_methods(cls) -> list['TrackMethod']:
-        return [
-            cls(name='online', display_name='🟢 Онлайн'),
-            cls(name='game', display_name='🎮 Игра'),
-            cls(name='username', display_name='📝 Никнейм'),
-            cls(name='avatar', display_name='🖼️ Аватар'),
-            cls(name='fulltrack', display_name='🔥 FULLTRACK')
-        ]
+        if is_vip:
+            methods.append(cls(name='fulltrack', display_name='🔥 FULLTRACK'))
+        return methods
 
     @classmethod
     def get_method_by_name(cls, callback_data: str) -> "TrackMethod":
@@ -183,15 +166,5 @@ class TrackMethod:
             if f'add_track_{name}' in callback_data:
                 return cls(name=name, display_name=display)
         return None
-
-@dataclass
-
-class SteamLink:
-    raw_link: str
-    steam_id: Optional[int] = None
-    is_valid: bool = False
-
-    def get_steam_id(self) -> Optional[int]:
-        return self.steam_id
 
 
