@@ -1,7 +1,10 @@
-import aiohttp
 from typing import Optional
-from async_steam_bot.models.schemas import SteamUser
+
+import aiohttp
+
 from async_steam_bot.config import STEAM_API_KEY
+from async_steam_bot.models.schemas import SteamUser
+
 
 class SteamAPIService:
     def __init__(self, steam_id: int):
