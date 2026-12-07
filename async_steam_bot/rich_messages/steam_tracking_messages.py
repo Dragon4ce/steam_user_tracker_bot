@@ -1,6 +1,3 @@
-from async_steam_bot.models.database import Database
-from async_steam_bot.models.schemas import UserStats, TrackerWithDetails
-from async_steam_bot.services.steam_profile.steam_user_processing import SteamUserProcessing
 from aiogram.types import (
     InputRichBlockDivider,
     InputRichBlockDetails,
@@ -14,8 +11,12 @@ from aiogram.types import (
     RichMessageButton,
     InputRichBlockPhoto, InputMediaPhoto, RichTextUrl,
 )
-from async_steam_bot.utils_legacy.time_utils import Time
-from async_steam_bot.models.schemas import Tracker, TrackMethod
+
+from async_steam_bot.models.schemas import TrackMethod
+from async_steam_bot.models.schemas import UserStats, TrackerWithDetails
+from async_steam_bot.services.steam_profile.steam_user_processing import SteamUserProcessing
+from async_steam_bot.utilities.time_utils import TimeFormatter
+
 
 def get_tracking_info(stats: UserStats, username: str) -> InputRichMessage:
     heading = '\u2800' * 8
@@ -126,7 +127,7 @@ def get_tracking_info(stats: UserStats, username: str) -> InputRichMessage:
 def format_one_tracker(item: TrackerWithDetails) -> InputRichBlockDetails:
     tracker = item.tracker
     info = item.steam_user
-    online_status = SteamUserProcessing(steam_user=info).get_online_status_text()
+    online_status = info.online_status_text
 
     return InputRichBlockDetails(
         summary=[
@@ -143,7 +144,7 @@ def format_one_tracker(item: TrackerWithDetails) -> InputRichBlockDetails:
                 RichTextBold(text='🎮 Активность: '),
                 f'{info.current_game if info.current_game else "Не играет"}\n',
                 RichTextBold(text='🕦 Последний раз в сети: '),
-                f'{Time.time_since_last_logoff(lastlogoff_time=info.last_logoff)}\n',
+                f'{TimeFormatter.time_since_last_logoff(lastlogoff_time=info.last_logoff)}\n',
                 RichTextBold(text='🆔 SteamID 64: '),
                 RichTextCode(text=f'{info.steam_id}\n'),
                 RichTextBold(text='🔗 Ссылка на профиль: '),
