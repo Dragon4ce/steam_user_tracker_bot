@@ -1,6 +1,7 @@
 from aiosqlite import Connection
-from async_steam_bot.repository.base_repo import BaseRepository
+
 from async_steam_bot.models.schemas import Tracker, TrackerWithDetails, SteamUser
+from async_steam_bot.repository.base_repo import BaseRepository
 
 
 class TrackersRepository(BaseRepository):
@@ -65,17 +66,18 @@ class TrackersRepository(BaseRepository):
             user_trackers.append(Tracker(user_id = tracker_object['id'], steam_id=tracker_object['steamid'], track_type=tracker_object['track']))
         return tuple(user_trackers) if user_trackers else None
 
-    async def get_steamid_watchers(self, steam_id: int) -> tuple[int] | None:
+    async def get_steam_id_watchers(self, steam_id: int) -> dict[int, list[str]]:
         """
-        Возвращает всех user_id, которые отслеживают указанный SteamID
-        (одиночное чтение, вне транзакции).
-
-        :param steam_id: SteamID64 отслеживаемого профиля.
-        :return: список user_id (пустой список, если никто не отслеживает).
+        Возвращает словарь {user_id: [track_types]} всех подписчиков указанного SteamID.
         """
-        steamid_watchers = await self._connection.fetchall(sql="SELECT id FROM GeneralInfo WHERE steamid = ?",
-                                                           parameters=(steam_id,))
-        return tuple([watcher["id"] for watcher in steamid_watchers]) if steamid_watchers else None
+        rows = await self._connection.fetchall(
+            sql="SELECT id, track FROM GeneralInfo WHERE steamid = ?",
+            parameters=(steam_id,),
+        )
+        watchers: dict[int, list[str]] = {}
+        for row in rows:
+            watchers.setdefault(row["id"], []).append(row["track"])
+        return watchers
 
     async def get_user_trackers_with_details(self, user_id: int) -> list[TrackerWithDetails]:
         sql = """
