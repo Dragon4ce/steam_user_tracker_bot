@@ -1,6 +1,7 @@
 from aiosqlite import Connection
-from async_steam_bot.repository.base_repo import BaseRepository
+
 from async_steam_bot.models.schemas import SteamUser
+from async_steam_bot.repository.base_repo import BaseRepository
 
 
 class TrackersInfoRepository(BaseRepository):
@@ -45,8 +46,8 @@ class TrackersInfoRepository(BaseRepository):
                                     steam_profile_info.online_status,
                                     steam_profile_info.avatar_url,
                                     steam_profile_info.profile_url,
-                                    steam_profile_info.timecreated,
-                                    steam_profile_info.lastlogoff,
+                                    steam_profile_info.time_created,
+                                    steam_profile_info.last_logoff,
                                     steam_profile_info.privacy_state,
                                     steam_profile_info.steam_id))
 
@@ -64,3 +65,8 @@ class TrackersInfoRepository(BaseRepository):
             user_info = SteamUser.model_validate(row, by_alias=True)
             return user_info
         return None
+    async def get_trackers_steam_id_list(self):
+        rows = await self._connection.fetchall(sql="SELECT steamid FROM TrackInfo ORDER BY steamid")
+        return [row["steamid"] for row in rows]
+    async def delete_tracker_details(self, steam_id: int):
+        await self._connection.execute(sql="DELETE FROM TrackInfo WHERE steamid = ?", parameters = (steam_id,))
